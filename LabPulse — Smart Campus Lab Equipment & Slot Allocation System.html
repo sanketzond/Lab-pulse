@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabPulse — Smart Campus Lab Equipment &amp; Slot Allocation System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Custom telemetry styling & smooth transitions for LabPulse */
+    :root {
+      --bg-base: #070b14;
+      --bg-panel: #0e1626;
+      --bg-panel-elevated: #142036;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.07), transparent 34%),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.55), rgba(7, 11, 20, 0.98));
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-card {
+      background: linear-gradient(180deg, rgba(16, 26, 45, 0.92) 0%, rgba(11, 18, 32, 0.96) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .telemetry-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      display: inline-block;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .progress-bar-fill {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Top Navigation & Action Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3.5">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-500 to-emerald-500 text-slate-950 shadow-lg shadow-sky-500/20">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-white sm:text-xl">LabPulse</h1>
+            <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              Campus Ecosystem Engine
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 sm:text-sm">
+            Smart Campus Lab Equipment &amp; Slot Allocation System • Priority Queue &amp; Fleet Telemetry
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <button
+          id="btnSpikeSim"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.99] sm:text-sm"
+          title="Simulate a pre-exam & hackathon demand spike across lab kits"
+        >
+          <svg class="h-4 w-4 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Simulate Demand Spike</span>
+        </button>
+
+        <button
+          id="btnExportCsv"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25 active:scale-[0.99] sm:text-sm"
+        >
+          <svg class="h-4 w-4 text-sky-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Export CSV</span>
+        </button>
+
+        <button
+          id="btnResetDemo"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 active:scale-[0.99] sm:text-sm"
+        >
+          <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Reset Demo Data</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="mx-auto flex max-w-[1440px] flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6">
+    <!-- Top KPI Summary Strip -->
+    <section aria-label="Key Telemetry Metrics" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="telemetry-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Lab Fleet Units</span>
+          <span class="rounded-lg bg-slate-800/90 px-2 py-0.5 text-[11px] font-medium text-slate-300" id="kpiAssetCount">0 Assets</span>
+        </div>
+        <div class="mt-2.5 flex items-baseline justify-between gap-2">
+          <strong id="kpiTotalUnits" class="font-mono-num text-3xl font-bold text-white">0</strong>
+          <span id="kpiDomains" class="text-xs text-slate-400">0 lab domains</span>
+        </div>
+      </div>
+
+      <div class="telemetry-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Available Units Now</span>
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+            <span class="status-dot bg-emerald-400 text-emerald-400"></span>Ready
+          </span>
+        </div>
+        <div class="mt-2.5 flex items-baseline justify-between gap-2">
+          <strong id="kpiAvailableUnits" class="font-mono-num text-3xl font-bold text-emerald-400">0</strong>
+          <span id="kpiUtilization" class="font-mono-num text-xs font-semibold text-slate-300">0% utilized</span>
+        </div>
+      </div>
+
+      <div class="telemetry-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active &amp; Waitlisted Slots</span>
+          <span class="rounded-lg bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-300" id="kpiWaitlistBadge">0 Waitlisted</span>
+        </div>
+        <div class="mt-2.5 flex items-baseline justify-between gap-2">
+          <strong id="kpiActiveSlots" class="font-mono-num text-3xl font-bold text-sky-400">0</strong>
+          <span id="kpiAvgScore" class="font-mono-num text-xs text-slate-400">Avg score: 0</span>
+        </div>
+      </div>
+
+      <div class="telemetry-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Bottlenecks &amp; Overdue</span>
+          <span class="rounded-lg bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300" id="kpiOverdueBadge">0 Overdue</span>
+        </div>
+        <div class="mt-2.5 flex items-baseline justify-between gap-2">
+          <strong id="kpiAlertsTotal" class="font-mono-num text-3xl font-bold text-amber-400">0</strong>
+          <span id="kpiBottleneckText" class="text-xs text-slate-400">0 high-load items (&ge;80%)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Smart Insight Banner & Status Toast Message Box -->
+    <section aria-live="polite" class="flex flex-col gap-3">
+      <div id="smartInsightBanner" class="telemetry-card flex flex-col justify-between gap-3 rounded-2xl border-sky-500/30 bg-sky-950/25 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
+        <div class="flex items-start gap-3">
+          <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/20 text-sky-300">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Decision Engine Insight</div>
+            <p id="insightText" class="mt-0.5 text-sm text-slate-200">Initializing telemetry analysis...</p>
+          </div>
+        </div>
+        <span id="insightTag" class="self-start rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 font-mono-num text-xs font-semibold text-sky-200 sm:self-center">
+          AUTO-SCHEDULER ACTIVE
+        </span>
+      </div>
+
+      <!-- Non-intrusive Notification / Decision Box (replaces alert/confirm) -->
+      <div id="toastBanner" class="hidden items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition">
+        <div id="toastMessage" class="font-medium"></div>
+        <button id="btnDismissToast" type="button" class="rounded-lg px-2 py-1 text-xs font-semibold opacity-80 hover:opacity-100" aria-label="Dismiss notification">
+          Dismiss
+        </button>
+      </div>
+    </section>
+
+    <!-- Primary Two-Column Interactive Workspace -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+      <!-- Left Column: Slot Request + Live Priority Breakdown + Add Asset (5 cols) -->
+      <div class="flex flex-col gap-5 lg:col-span-5">
+        <!-- Equipment Slot Request Form -->
+        <section class="telemetry-card rounded-2xl p-4 sm:p-5">
+          <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-white sm:text-lg">Request Equipment Slot</h2>
+              <p class="text-xs text-slate-400">Real-time priority scoring &amp; automatic stock allocation</p>
+            </div>
+            <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+              Live Scoring
+            </span>
+          </div>
+
+          <form id="bookingForm" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div>
+              <label for="reqStudentName" class="mb-1 block text-xs font-medium text-slate-300">Student / Team Lead</label>
+              <input
+                id="reqStudentName"
+                type="text"
+                required
+                placeholder="e.g., Meera Deshpande"
+                class="w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="reqTeamId" class="mb-1 block text-xs font-medium text-slate-300">Roll / Team ID</label>
+              <input
+                id="reqTeamId"
+                type="text"
+                required
+                placeholder="e.g., TE-IT-24"
+                class="w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="reqEquipmentId" class="mb-1 block text-xs font-medium text-slate-300">Lab Equipment Asset</label>
+              <select
+                id="reqEquipmentId"
+                class="w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+              ></select>
+            </div>
+
+            <div>
+              <label for="reqQty" class="mb-1 block text-xs font-medium text-slate-300">Units Requested</label>
+              <input
+                id="reqQty"
+                type="number"
+                min="1"
+                max="20"
+                value="1"
+                required
+                class="font-mono-num w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="reqPurpose" class="mb-1 block text-xs font-medium text-slate-300">Academic Purpose</label>
+              <select
+                id="reqPurpose"
+                class="w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+              >
+                <option value="exam">Lab Practical / Viva (40 pts)</option>
+                <option value="capstone">Capstone / Course Project (30 pts)</option>
+                <option value="hackathon">Hackathon / Competition (24 pts)</option>
+                <option value="practice">Self-Study / Practice (12 pts)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="reqHoursToDeadline" class="mb-1 block text-xs font-medium text-slate-300">Hours to Evaluation / Deadline</label>
+              <input
+                id="reqHoursToDeadline"
+                type="number"
+                min="1"
+                max="336"
+                value="12"
+                required
+                class="font-mono-num w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="reqDurationHours" class="mb-1 block text-xs font-medium text-slate-300">Slot Duration (Fairness)</label>
+              <select
+                id="reqDurationHours"
+                class="w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+              >
+                <option value="2">2 Hours — Lab Slot (+15 pts)</option>
+                <option value="4">4 Hours — Half-Day (+11 pts)</option>
+                <option value="24">24 Hours — Overnight (+6 pts)</option>
+                <option value="48">48 Hours — Weekend (+3 pts)</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="reqReliability" class="mb-1 block text-xs font-medium text-slate-300">Return Reliability History</label>
+              <select
+                id="reqReliability"
+                class="w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+              >
+                <option value="10">Consistent On-Time Returns (+10 pts)</option>
+                <option value="5">New Lab Borrower (+5 pts)</option>
+                <option value="-10">Previous Late Return Flag (-10 pts)</option>
+              </select>
+            </div>
+
+            <!-- Live Priority Score Breakdown Panel -->
+            <div class="sm:col-span-2 rounded-xl border border-slate-800 bg-slate-950/75 p-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Live Priority Score Breakdown</span>
+                <span id="liveTotalScoreBadge" class="font-mono-num rounded-lg bg-sky-500/20 px-2.5 py-0.5 text-sm font-bold text-sky-300">
+                  0 / 100
+                </span>
+              </div>
+              <div class="mt-2.5 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                <div class="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                  <div class="text-[10px] uppercase text-slate-400">Purpose</div>
+                  <div id="bdPurpose" class="font-mono-num mt-0.5 font-semibold text-white">+0</div>
+                </div>
+                <div class="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                  <div class="text-[10px] uppercase text-slate-400">Urgency</div>
+                  <div id="bdUrgency" class="font-mono-num mt-0.5 font-semibold text-amber-300">+0</div>
+                </div>
+                <div class="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                  <div class="text-[10px] uppercase text-slate-400">Duration</div>
+                  <div id="bdDuration" class="font-mono-num mt-0.5 font-semibold text-emerald-300">+0</div>
+                </div>
+                <div class="rounded-lg bg-slate-900/90 px-2.5 py-1.5">
+                  <div class="text-[10px] uppercase text-slate-400">Reliability</div>
+                  <div id="bdReliability" class="font-mono-num mt-0.5 font-semibold text-sky-300">+0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sm:col-span-2">
+              <button
+                type="submit"
+                class="w-full rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:from-sky-400 hover:to-cyan-400 active:scale-[0.99]"
+              >
+                Evaluate &amp; Allocate Equipment Slot
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Add New Equipment Asset Card -->
+        <section class="telemetry-card rounded-2xl p-4 sm:p-5">
+          <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-white">Register Equipment Asset</h2>
+              <p class="text-xs text-slate-400">Expand lab inventory &amp; trigger waitlist re-evaluation</p>
+            </div>
+            <span class="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] font-semibold text-slate-300">
+              Fleet Admin
+            </span>
+          </div>
+
+          <form id="assetForm" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label for="assetName" class="mb-1 block text-xs font-medium text-slate-300">Hardware / Kit Name</label>
+              <input
+                id="assetName"
+                type="text"
+                required
+                placeholder="e.g., Logic Analyzer 16-Channel USB"
+                class="w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="assetCategory" class="mb-1 block text-xs font-medium text-slate-300">Lab Domain</label>
+              <select
+                id="assetCategory"
+                class="w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+              >
+                <option value="Electronics & Instrumentation">Electronics &amp; Instrumentation</option>
+                <option value="Embedded Systems & IoT">Embedded Systems &amp; IoT</option>
+                <option value="Robotics & Mechatronics">Robotics &amp; Mechatronics</option>
+                <option value="AI & Edge Computing">AI &amp; Edge Computing</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="assetTotal" class="mb-1 block text-xs font-medium text-slate-300">Total Stock Units</label>
+              <input
+                id="assetTotal"
+                type="number"
+                min="1"
+                max="100"
+                value="4"
+                required
+                class="font-mono-num w-full rounded-xl border border-slate-700/90 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <button
+                type="submit"
+                class="w-full rounded-xl border border-slate-700 bg-slate-800/90 px-4 py-2 text-sm font-semibold text-white transition hover:border-sky-500/40 hover:bg-slate-800"
+              >
+                + Add Hardware to Lab Fleet
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- Right Column: Priority Allocation Queue + Fleet Utilization & Bottlenecks (7 cols) -->
+      <div class="flex flex-col gap-5 lg:col-span-7">
+        <!-- Live Allocation & Priority Queue Table -->
+        <section class="telemetry-card rounded-2xl p-4 sm:p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
+            <div>
+              <h2 class="text-base font-bold text-white sm:text-lg">Allocation &amp; Priority Queue</h2>
+              <p class="text-xs text-slate-400">Sorted by urgency &amp; priority score • Returning gear auto-promotes top waitlisted teams</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="statusFilter" class="sr-only">Filter bookings by status</label>
+              <select
+                id="statusFilter"
+                class="rounded-xl border border-slate-700 bg-slate-950/85 px-3 py-1.5 text-xs font-semibold text-slate-200 focus:border-sky-400 focus:outline-none sm:text-sm"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="APPROVED">Approved (Active)</option>
+                <option value="WAITLISTED">Waitlisted</option>
+                <option value="OVERDUE">Overdue</option>
+                <option value="RETURNED">Returned</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[640px] border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-800/90 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th class="pb-2.5 pr-3">Student / Team</th>
+                  <th class="pb-2.5 px-3">Equipment &amp; Slot</th>
+                  <th class="pb-2.5 px-3">Score</th>
+                  <th class="pb-2.5 px-3">Status</th>
+                  <th class="pb-2.5 pl-3 text-right">Workflow Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bookingsTableBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Fleet Utilization & Bottleneck Progress Bars -->
+        <section class="telemetry-card rounded-2xl p-4 sm:p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
+            <div>
+              <h2 class="text-base font-bold text-white sm:text-lg">Fleet Utilization &amp; Bottleneck Monitor</h2>
+              <p class="text-xs text-slate-400">Real-time stock allocation, maintenance toggles, and &ge;80% bottleneck warnings</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-slate-400">
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>Healthy</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>High (&ge;75%)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Bottleneck (&ge;90%)</span>
+            </div>
+          </div>
+
+          <div id="fleetList" class="grid grid-cols-1 gap-3.5 md:grid-cols-2"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-5 text-center text-xs text-slate-400">
+    <div class="mx-auto max-w-[1440px] px-4">
+      LabPulse • Campus &amp; Industries: Building Smarter Ecosystems • Persistent Browser Telemetry Engine
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * LabPulse Application State & Priority Allocation Engine
+     * All state is persisted locally in localStorage with safe fallback and demo seeding.
+     */
+    const STORAGE_KEY = 'labpulse_telemetry_state_v2';
+
+    const SEED_ASSETS = [
+      {
+        id: 'ast-osc-100',
+        name: '100MHz Digital Storage Oscilloscope',
+        category: 'Electronics & Instrumentation',
+        totalUnits: 6,
+        maintenance: false
+      },
+      {
+        id: 'ast-esp32-kit',
+        name: 'ESP32 + Multi-Sensor IoT Kit',
+        category: 'Embedded Systems & IoT',
+        totalUnits: 10,
+        maintenance: false
+      },
+      {
+        id: 'ast-psu-30v',
+        name: 'Programmable DC Power Supply (0-30V)',
+        category: 'Electronics & Instrumentation',
+        totalUnits: 6,
+        maintenance: false
+      },
+      {
+        id: 'ast-lidar-bot',
+        name: 'Autonomous Rover + LiDAR Chassis',
+        category: 'Robotics & Mechatronics',
+        totalUnits: 4,
+        maintenance: false
+      },
+      {
+        id: 'ast-jetson-nano',
+        name: 'Edge AI Vision Dev Kit (8GB)',
+        category: 'AI & Edge Computing',
+        totalUnits: 5,
+        maintenance: false
+      }
+    ];
+
+    const SEED_BOOKINGS = [
+      {
+        id: 'bk-2001',
+        studentName: 'Aarav Kulkarni',
+        teamId: 'TE-ENTC-09',
+        equipmentId: 'ast-osc-100',
+        qty: 2,
+        purpose: 'exam',
+        hoursToDeadline: 5,
+        durationHours: 2,
+        reliability: 10,
+        status: 'APPROVED',
+        createdAt: Date.now() - 1000 * 60 * 50
+      },
+      {
+        id: 'bk-2002',
+        studentName: 'Priya Nair',
+        teamId: 'TE-ENTC-17',
+        equipmentId: 'ast-osc-100',
+        qty: 3,
+        purpose: 'capstone',
+        hoursToDeadline: 18,
+        durationHours: 4,
+        reliability: 10,
+        status: 'APPROVED',
+        createdAt: Date.now() - 1000 * 60 * 35
+      },
+      {
+        id: 'bk-2003',
+        studentName: 'Rohan Deshmukh',
+        teamId: 'BE-ROB-04',
+        equipmentId: 'ast-lidar-bot',
+        qty: 3,
+        purpose: 'hackathon',
+        hoursToDeadline: 10,
+        durationHours: 24,
+        reliability: 5,
+        status: 'OVERDUE',
+        createdAt: Date.now() - 1000 * 60 * 60 * 26
+      },
+      {
+        id: 'bk-2004',
+        studentName: 'Ananya Joshi',
+        teamId: 'TE-ROB-12',
+        equipmentId: 'ast-lidar-bot',
+        qty: 2,
+        purpose: 'exam',
+        hoursToDeadline: 6,
+        durationHours: 2,
+        reliability: 10,
+        status: 'WAITLISTED',
+        createdAt: Date.now() - 1000 * 60 * 20
+      },
+      {
+        id: 'bk-2005',
+        studentName: 'Siddharth Verma',
+        teamId: 'TE-COMP-31',
+        equipmentId: 'ast-jetson-nano',
+        qty: 4,
+        purpose: 'capstone',
+        hoursToDeadline: 22,
+        durationHours: 4,
+        reliability: 10,
+        status: 'APPROVED',
+        createdAt: Date.now() - 1000 * 60 * 40
+      },
+      {
+        id: 'bk-2006',
+        studentName: 'Kavya Sharma',
+        teamId: 'SE-IOT-06',
+        equipmentId: 'ast-esp32-kit',
+        qty: 5,
+        purpose: 'hackathon',
+        hoursToDeadline: 36,
+        durationHours: 24,
+        reliability: -10,
+        status: 'APPROVED',
+        createdAt: Date.now() - 1000 * 60 * 65
+      }
+    ];
+
+    let appState = loadAppState();
+
+    function cloneSeed() {
+      return {
+        assets: SEED_ASSETS.map(item => ({ ...item })),
+        bookings: SEED_BOOKINGS.map(bk => ({ ...bk }))
+      };
+    }
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.assets) && Array.isArray(parsed.bookings)) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('LabPulse: Unable to read localStorage, using fresh seed state.', err);
+      }
+      return cloneSeed();
+    }
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('LabPulse: Unable to persist state to localStorage.', err);
+      }
+    }
+
+    /**
+     * Computes itemized and total Priority Score (0 - 100) for a booking request.
+     * - Purpose weight: 12 to 40 pts
+     * - Deadline urgency: 5 to 35 pts
+     * - Slot duration fairness: 3 to 15 pts
+     * - Reliability track record: -10 to +10 pts
+     */
+    function computePriorityBreakdown({ purpose, hoursToDeadline, durationHours, reliability }) {
+      const purposeMap = {
+        exam: 40,
+        capstone: 30,
+        hackathon: 24,
+        practice: 12
+      };
+      const purposePts = purposeMap[purpose] ?? 15;
+
+      const hrs = Math.max(1, Number(hoursToDeadline) || 24);
+      let urgencyPts = 5;
+      if (hrs <= 6) urgencyPts = 35;
+      else if (hrs <= 12) urgencyPts = 31;
+      else if (hrs <= 24) urgencyPts = 26;
+      else if (hrs <= 48) urgencyPts = 18;
+      else if (hrs <= 96) urgencyPts = 11;
+
+      const dur = Number(durationHours) || 4;
+      let durationPts = 6;
+      if (dur <= 2) durationPts = 15;
+      else if (dur <= 4) durationPts = 11;
+      else if (dur <= 24) durationPts = 6;
+      else durationPts = 3;
+
+      const reliabilityPts = Number(reliability) || 0;
+      const total = Math.max(0, Math.min(100, purposePts + urgencyPts + durationPts + reliabilityPts));
+
+      return {
+        purposePts,
+        urgencyPts,
+        durationPts,
+        reliabilityPts,
+        total
+      };
+    }
+
+    function getBookedUnits(equipmentId) {
+      return appState.bookings
+        .filter(b => b.equipmentId === equipmentId && (b.status === 'APPROVED' || b.status === 'OVERDUE'))
+        .reduce((sum, b) => sum + Number(b.qty), 0);
+    }
+
+    function getAvailableUnits(equipmentId) {
+      const asset = appState.assets.find(a => a.id === equipmentId);
+      if (!asset || asset.maintenance) return 0;
+      return Math.max(0, Number(asset.totalUnits) - getBookedUnits(equipmentId));
+    }
+
+    /**
+     * Automatically promotes eligible WAITLISTED requests for a given asset
+     * in descending order of priority score (tie-breaker: earlier request).
+     */
+    function promoteWaitlistForAsset(equipmentId) {
+      const asset = appState.assets.find(a => a.id === equipmentId);
+      if (!asset || asset.maintenance) return [];
+
+      let available = getAvailableUnits(equipmentId);
+      if (available <= 0) return [];
+
+      const queued = appState.bookings
+        .filter(b => b.equipmentId === equipmentId && b.status === 'WAITLISTED')
+        .sort((a, b) => {
+          const scoreA = computePriorityBreakdown(a).total;
+          const scoreB = computePriorityBreakdown(b).total;
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          return a.createdAt - b.createdAt;
+        });
+
+      const promotedNames = [];
+      for (const item of queued) {
+        if (Number(item.qty) <= available) {
+          item.status = 'APPROVED';
+          available -= Number(item.qty);
+          promotedNames.push(`${item.studentName} (${item.qty}x)`);
+        }
+      }
+      return promotedNames;
+    }
+
+    function showToast(message, tone = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+
+      banner.classList.remove(
+        'hidden',
+        'border-emerald-500/40', 'bg-emerald-950/50', 'text-emerald-200',
+        'border-amber-500/40', 'bg-amber-950/50', 'text-amber-200',
+        'border-rose-500/40', 'bg-rose-950/50', 'text-rose-200',
+        'border-sky-500/40', 'bg-sky-950/50', 'text-sky-200'
+      );
+      banner.classList.add('flex');
+
+      if (tone === 'success') {
+        banner.classList.add('border-emerald-500/40', 'bg-emerald-950/50', 'text-emerald-200');
+      } else if (tone === 'warn') {
+        banner.classList.add('border-amber-500/40', 'bg-amber-950/50', 'text-amber-200');
+      } else if (tone === 'error') {
+        banner.classList.add('border-rose-500/40', 'bg-rose-950/50', 'text-rose-200');
+      } else {
+        banner.classList.add('border-sky-500/40', 'bg-sky-950/50', 'text-sky-200');
+      }
+
+      msgEl.innerHTML = message;
+    }
+
+    function hideToast() {
+      const banner = document.getElementById('toastBanner');
+      banner.classList.add('hidden');
+      banner.classList.remove('flex');
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function updateLiveScoreBreakdown() {
+      const breakdown = computePriorityBreakdown({
+        purpose: document.getElementById('reqPurpose').value,
+        hoursToDeadline: document.getElementById('reqHoursToDeadline').value,
+        durationHours: document.getElementById('reqDurationHours').value,
+        reliability: document.getElementById('reqReliability').value
+      });
+
+      const formatPts = pts => (pts >= 0 ? `+${pts}` : `${pts}`);
+      document.getElementById('bdPurpose').textContent = formatPts(breakdown.purposePts);
+      document.getElementById('bdUrgency').textContent = formatPts(breakdown.urgencyPts);
+      document.getElementById('bdDuration').textContent = formatPts(breakdown.durationPts);
+      document.getElementById('bdReliability').textContent = formatPts(breakdown.reliabilityPts);
+      document.getElementById('liveTotalScoreBadge').textContent = `${breakdown.total} / 100`;
+    }
+
+    function renderEquipmentSelect() {
+      const select = document.getElementById('reqEquipmentId');
+      const prevValue = select.value;
+      select.innerHTML = '';
+
+      appState.assets.forEach(asset => {
+        const avail = getAvailableUnits(asset.id);
+        const opt = document.createElement('option');
+        opt.value = asset.id;
+        opt.textContent = asset.maintenance
+          ? `${asset.name} — [MAINTENANCE]`
+          : `${asset.name} (${avail}/${asset.totalUnits} available)`;
+        select.appendChild(opt);
+      });
+
+      if (prevValue && appState.assets.some(a => a.id === prevValue)) {
+        select.value = prevValue;
+      }
+    }
+
+    function renderKPIsAndInsights() {
+      const totalUnits = appState.assets.reduce((sum, a) => sum + Number(a.totalUnits), 0);
+      const availableUnits = appState.assets.reduce((sum, a) => sum + getAvailableUnits(a.id), 0);
+      const activeBookedUnits = appState.assets.reduce((sum, a) => sum + getBookedUnits(a.id), 0);
+      const utilPct = totalUnits > 0 ? Math.round((activeBookedUnits / totalUnits) * 100) : 0;
+
+      const domainsCount = new Set(appState.assets.map(a => a.category)).size;
+      const activeBookings = appState.bookings.filter(b => b.status === 'APPROVED' || b.status === 'OVERDUE');
+      const waitlistedBookings = appState.bookings.filter(b => b.status === 'WAITLISTED');
+      const overdueBookings = appState.bookings.filter(b => b.status === 'OVERDUE');
+
+      const allScores = appState.bookings
+        .filter(b => b.status !== 'CANCELLED')
+        .map(b => computePriorityBreakdown(b).total);
+      const avgScore = allScores.length
+        ? Math.round(allScores.reduce((s, v) => s + v, 0) / allScores.length)
+        : 0;
+
+      const bottlenecks = appState.assets.filter(asset => {
+        const booked = getBookedUnits(asset.id);
+        return asset.totalUnits > 0 && (booked / asset.totalUnits >= 0.8 || asset.maintenance);
+      });
+
+      const alertsTotal = overdueBookings.length + bottlenecks.length;
+
+      document.getElementById('kpiAssetCount').textContent = `${appState.assets.length} Assets`;
+      document.getElementById('kpiTotalUnits').textContent = totalUnits;
+      document.getElementById('kpiDomains').textContent = `${domainsCount} lab domains`;
+      document.getElementById('kpiAvailableUnits').textContent = availableUnits;
+      document.getElementById('kpiUtilization').textContent = `${utilPct}% utilized`;
+      document.getElementById('kpiActiveSlots').textContent = activeBookings.length + waitlistedBookings.length;
+      document.getElementById('kpiWaitlistBadge').textContent = `${waitlistedBookings.length} Waitlisted`;
+      document.getElementById('kpiAvgScore').textContent = `Avg priority: ${avgScore}`;
+      document.getElementById('kpiOverdueBadge').textContent = `${overdueBookings.length} Overdue`;
+      document.getElementById('kpiAlertsTotal').textContent = alertsTotal;
+      document.getElementById('kpiBottleneckText').textContent = `${bottlenecks.length} bottleneck / maint. item(s)`;
+
+      const insightText = document.getElementById('insightText');
+      const insightTag = document.getElementById('insightTag');
+
+      if (overdueBookings.length > 0 && waitlistedBookings.length > 0) {
+        insightText.innerHTML = `<strong class="text-white">${overdueBookings.length} overdue checkout(s)</strong> are holding hardware needed by <strong class="text-amber-300">${waitlistedBookings.length} waitlisted request(s)</strong>. Marking overdue gear returned will automatically promote the highest-priority team.`;
+        insightTag.textContent = 'RECLAIM & PROMOTE READY';
+      } else if (bottlenecks.length > 0) {
+        const topBN = bottlenecks[0];
+        insightText.innerHTML = `<strong class="text-white">${escapeHtml(topBN.name)}</strong> is at high load or maintenance. Consider capping slots to 2-hour lab blocks or adding supplementary units to relieve queue pressure.`;
+        insightTag.textContent = 'BOTTLENECK DETECTED';
+      } else {
+        insightText.innerHTML = `Fleet utilization is at <strong class="text-emerald-300">${utilPct}%</strong> with zero overdue blocks. The priority allocator is routing requests by exam/project urgency and slot fairness.`;
+        insightTag.textContent = 'OPTIMAL THROUGHPUT';
+      }
+    }
+
+    function renderBookingsTable() {
+      const filter = document.getElementById('statusFilter').value;
+      const tbody = document.getElementById('bookingsTableBody');
+      tbody.innerHTML = '';
+
+      const statusOrder = {
+        OVERDUE: 1,
+        WAITLISTED: 2,
+        APPROVED: 3,
+        RETURNED: 4,
+        CANCELLED: 5
+      };
+
+      const rows = appState.bookings
+        .map(b => ({ ...b, score: computePriorityBreakdown(b).total }))
+        .filter(b => filter === 'ALL' || b.status === filter)
+        .sort((a, b) => {
+          if (statusOrder[a.status] !== statusOrder[b.status]) {
+            return statusOrder[a.status] - statusOrder[b.status];
+          }
+          return b.score - a.score;
+        });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 text-center text-sm text-slate-400">
+              No equipment requests match the selected status filter.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const purposeLabels = {
+        exam: 'Practical/Viva',
+        capstone: 'Capstone',
+        hackathon: 'Hackathon',
+        practice: 'Practice'
+      };
+
+      rows.forEach(item => {
+        const asset = appState.assets.find(a => a.id === item.equipmentId);
+        const assetName = asset ? asset.name : 'Unassigned Asset';
+
+        let badgeClass = 'border-slate-700 bg-slate-800/90 text-slate-300';
+        if (item.status === 'APPROVED') {
+          badgeClass = 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300';
+        } else if (item.status === 'WAITLISTED') {
+          badgeClass = 'border-amber-500/35 bg-amber-500/15 text-amber-300';
+        } else if (item.status === 'OVERDUE') {
+          badgeClass = 'border-rose-500/40 bg-rose-500/15 text-rose-300';
+        } else if (item.status === 'RETURNED') {
+          badgeClass = 'border-sky-500/30 bg-sky-500/10 text-sky-300';
+        }
+
+        let actionsHtml = '';
+        if (item.status === 'APPROVED') {
+          actionsHtml = `
+            <div class="inline-flex flex-wrap justify-end gap-1.5">
+              <button type="button" data-action="return" data-id="${item.id}" class="rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25">
+                Return
+              </button>
+              <button type="button" data-action="overdue" data-id="${item.id}" class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-500/20">
+                Mark Overdue
+              </button>
+            </div>
+          `;
+        } else if (item.status === 'OVERDUE') {
+          actionsHtml = `
+            <div class="inline-flex flex-wrap justify-end gap-1.5">
+              <button type="button" data-action="return" data-id="${item.id}" class="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30">
+                Resolve &amp; Return
+              </button>
+            </div>
+          `;
+        } else if (item.status === 'WAITLISTED') {
+          actionsHtml = `
+            <div class="inline-flex flex-wrap justify-end gap-1.5">
+              <button type="button" data-action="approve" data-id="${item.id}" class="rounded-lg border border-sky-500/35 bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-200 hover:bg-sky-500/25">
+                Force Approve
+              </button>
+              <button type="button" data-action="cancel" data-id="${item.id}" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700">
+                Cancel
+              </button>
+            </div>
+          `;
+        } else {
+          actionsHtml = `<span class="text-xs text-slate-500">Completed</span>`;
+        }
+
+        const tr = document.createElement('tr');
+        tr.className = 'transition hover:bg-slate-900/50';
+        tr.innerHTML = `
+          <td class="py-3 pr-3">
+            <div class="font-semibold text-white">${escapeHtml(item.studentName)}</div>
+            <div class="font-mono-num text-xs text-slate-400">${escapeHtml(item.teamId)} • ${purposeLabels[item.purpose] ?? item.purpose}</div>
+          </td>
+          <td class="py-3 px-3">
+            <div class="font-medium text-slate-200">${escapeHtml(assetName)}</div>
+            <div class="font-mono-num text-xs text-slate-400">${Number(item.qty)} unit(s) • ${Number(item.durationHours)}h slot • ${Number(item.hoursToDeadline)}h deadline</div>
+          </td>
+          <td class="py-3 px-3">
+            <span class="font-mono-num inline-flex items-center rounded-lg border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-bold text-sky-300">
+              ${item.score}
+            </span>
+          </td>
+          <td class="py-3 px-3">
+            <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badgeClass}">
+              ${item.status}
+            </span>
+          </td>
+          <td class="py-3 pl-3 text-right">
+            ${actionsHtml}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderFleetUtilization() {
+      const container = document.getElementById('fleetList');
+      container.innerHTML = '';
+
+      appState.assets.forEach(asset => {
+        const booked = getBookedUnits(asset.id);
+        const avail = getAvailableUnits(asset.id);
+        const total = Math.max(1, Number(asset.totalUnits));
+        const pct = asset.maintenance ? 100 : Math.min(100, Math.round((booked / total) * 100));
+
+        let barColor = 'bg-emerald-400';
+        let statusLabel = 'Normal Load';
+        let statusColor = 'text-emerald-300';
+
+        if (asset.maintenance) {
+          barColor = 'bg-slate-500';
+          statusLabel = 'Maintenance Hold';
+          statusColor = 'text-slate-400';
+        } else if (pct >= 90) {
+          barColor = 'bg-rose-500';
+          statusLabel = 'Critical Bottleneck';
+          statusColor = 'text-rose-300';
+        } else if (pct >= 75) {
+          barColor = 'bg-amber-400';
+          statusLabel = 'High Utilization';
+          statusColor = 'text-amber-300';
+        }
+
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-slate-800 bg-slate-950/75 p-3.5 flex flex-col justify-between gap-3';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">${escapeHtml(asset.name)}</h3>
+                <p class="text-[11px] text-slate-400">${escapeHtml(asset.category)}</p>
+              </div>
+              <span class="text-[11px] font-semibold ${statusColor}">${statusLabel}</span>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-xs">
+              <span class="text-slate-400">Available: <strong class="font-mono-num text-white">${avail}</strong> / <span class="font-mono-num">${total}</span></span>
+              <span class="font-mono-num font-bold text-slate-200">${pct}%</span>
+            </div>
+
+            <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div class="progress-bar-fill h-full rounded-full ${barColor}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between border-t border-slate-800/80 pt-2.5 text-xs">
+            <span class="font-mono-num text-slate-400">Active/Overdue: ${booked}u</span>
+            <button
+              type="button"
+              data-toggle-maint="${asset.id}"
+              class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-sky-500/40 hover:text-white"
+            >
+              ${asset.maintenance ? 'Resume Service' : 'Toggle Maintenance'}
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      updateLiveScoreBreakdown();
+      renderEquipmentSelect();
+      renderKPIsAndInsights();
+      renderBookingsTable();
+      renderFleetUtilization();
+    }
+
+    // Form 1: Submit New Equipment Slot Request
+    document.getElementById('bookingForm').addEventListener('submit', e => {
+      e.preventDefault();
+
+      const studentName = document.getElementById('reqStudentName').value.trim();
+      const teamId = document.getElementById('reqTeamId').value.trim();
+      const equipmentId = document.getElementById('reqEquipmentId').value;
+      const qty = Math.max(1, Number(document.getElementById('reqQty').value));
+      const purpose = document.getElementById('reqPurpose').value;
+      const hoursToDeadline = Math.max(1, Number(document.getElementById('reqHoursToDeadline').value));
+      const durationHours = Number(document.getElementById('reqDurationHours').value);
+      const reliability = Number(document.getElementById('reqReliability').value);
+
+      const asset = appState.assets.find(a => a.id === equipmentId);
+      if (!asset) {
+        showToast('Please select a valid lab equipment asset.', 'error');
+        return;
+      }
+
+      if (qty > Number(asset.totalUnits)) {
+        showToast(
+          `Cannot request <strong>${qty}</strong> units of <strong>${escapeHtml(asset.name)}</strong> — total lab fleet is only <strong>${asset.totalUnits}</strong> units.`,
+          'error'
+        );
+        return;
+      }
+
+      const breakdown = computePriorityBreakdown({ purpose, hoursToDeadline, durationHours, reliability });
+      const available = getAvailableUnits(equipmentId);
+      const canApproveImmediately = !asset.maintenance && available >= qty;
+      const status = canApproveImmediately ? 'APPROVED' : 'WAITLISTED';
+
+      appState.bookings.push({
+        id: `bk-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        studentName,
+        teamId,
+        equipmentId,
+        qty,
+        purpose,
+        hoursToDeadline,
+        durationHours,
+        reliability,
+        status,
+        createdAt: Date.now()
+      });
+
+      saveAppState();
+      renderAll();
+
+      if (status === 'APPROVED') {
+        showToast(
+          `<strong>Auto-Approved (Score ${breakdown.total}/100):</strong> ${qty}× ${escapeHtml(asset.name)} allocated to <strong>${escapeHtml(studentName)}</strong>.`,
+          'success'
+        );
+      } else {
+        const reason = asset.maintenance ? 'equipment is under maintenance' : `only ${available} unit(s) currently free`;
+        showToast(
+          `<strong>Queued on Waitlist (Score ${breakdown.total}/100):</strong> ${escapeHtml(studentName)} added to priority queue because ${reason}.`,
+          'warn'
+        );
+      }
+
+      e.target.reset();
+      document.getElementById('reqQty').value = 1;
+      document.getElementById('reqHoursToDeadline').value = 12;
+      updateLiveScoreBreakdown();
+    });
+
+    // Live score preview listeners
+    ['reqPurpose', 'reqHoursToDeadline', 'reqDurationHours', 'reqReliability'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateLiveScoreBreakdown);
+      document.getElementById(id).addEventListener('change', updateLiveScoreBreakdown);
+    });
+
+    // Form 2: Add New Equipment Asset
+    document.getElementById('assetForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('assetName').value.trim();
+      const category = document.getElementById('assetCategory').value;
+      const totalUnits = Math.max(1, Number(document.getElementById('assetTotal').value));
+
+      const newAsset = {
+        id: `ast-${Date.now()}`,
+        name,
+        category,
+        totalUnits,
+        maintenance: false
+      };
+
+      appState.assets.push(newAsset);
+      const promoted = promoteWaitlistForAsset(newAsset.id);
+      saveAppState();
+      renderAll();
+
+      const promoNote = promoted.length
+        ? ` Auto-promoted waitlisted teams: <strong>${escapeHtml(promoted.join(', '))}</strong>.`
+        : '';
+      showToast(
+        `Registered <strong>${totalUnits}× ${escapeHtml(name)}</strong> in <em>${escapeHtml(category)}</em>.${promoNote}`,
+        'success'
+      );
+
+      e.target.reset();
+      document.getElementById('assetTotal').value = 4;
+    });
+
+    // Table Actions: Return, Overdue, Force Approve, Cancel
+    document.getElementById('bookingsTableBody').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+
+      const { action, id } = btn.dataset;
+      const booking = appState.bookings.find(b => b.id === id);
+      if (!booking) return;
+
+      if (action === 'return') {
+        booking.status = 'RETURNED';
+        const promoted = promoteWaitlistForAsset(booking.equipmentId);
+        saveAppState();
+        renderAll();
+
+        if (promoted.length > 0) {
+          showToast(
+            `Marked <strong>${escapeHtml(booking.studentName)}</strong>'s gear returned — automatically promoted <strong>${escapeHtml(promoted.join(', '))}</strong> from waitlist!`,
+            'success'
+          );
+        } else {
+          showToast(`Equipment returned by <strong>${escapeHtml(booking.studentName)}</strong>. Fleet availability updated.`, 'info');
+        }
+      } else if (action === 'overdue') {
+        booking.status = 'OVERDUE';
+        saveAppState();
+        renderAll();
+        showToast(`Flagged <strong>${escapeHtml(booking.studentName)}</strong>'s checkout as <strong>OVERDUE</strong>.`, 'warn');
+      } else if (action === 'approve') {
+        const asset = appState.assets.find(a => a.id === booking.equipmentId);
+        if (asset && asset.maintenance) {
+          asset.maintenance = false;
+        }
+        booking.status = 'APPROVED';
+        saveAppState();
+        renderAll();
+        showToast(`Force-approved slot for <strong>${escapeHtml(booking.studentName)}</strong> (${booking.qty} unit(s)).`, 'success');
+      } else if (action === 'cancel') {
+        booking.status = 'CANCELLED';
+        saveAppState();
+        renderAll();
+        showToast(`Cancelled waitlisted request for <strong>${escapeHtml(booking.studentName)}</strong>.`, 'info');
+      }
+    });
+
+    // Fleet Maintenance Toggle
+    document.getElementById('fleetList').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-toggle-maint]');
+      if (!btn) return;
+      const assetId = btn.dataset.toggleMaint;
+      const asset = appState.assets.find(a => a.id === assetId);
+      if (!asset) return;
+
+      asset.maintenance = !asset.maintenance;
+      let promoted = [];
+      if (!asset.maintenance) {
+        promoted = promoteWaitlistForAsset(asset.id);
+      }
+
+      saveAppState();
+      renderAll();
+
+      if (asset.maintenance) {
+        showToast(`<strong>${escapeHtml(asset.name)}</strong> placed on maintenance hold.`, 'warn');
+      } else {
+        const promoText = promoted.length ? ` Auto-promoted: <strong>${escapeHtml(promoted.join(', '))}</strong>.` : '';
+        showToast(`<strong>${escapeHtml(asset.name)}</strong> returned to active service.${promoText}`, 'success');
+      }
+    });
+
+    // Status Filter Change
+    document.getElementById('statusFilter').addEventListener('change', renderBookingsTable);
+
+    // What-If Demand Spike Simulator
+    document.getElementById('btnSpikeSim').addEventListener('click', () => {
+      const spikeCandidates = [
+        {
+          studentName: 'Devika Joshi',
+          teamId: 'TE-ENTC-02',
+          equipmentId: 'ast-osc-100',
+          qty: 2,
+          purpose: 'exam',
+          hoursToDeadline: 4,
+          durationHours: 2,
+          reliability: 10
+        },
+        {
+          studentName: 'Harshvardhan Rao',
+          teamId: 'BE-AI-11',
+          equipmentId: 'ast-jetson-nano',
+          qty: 3,
+          purpose: 'hackathon',
+          hoursToDeadline: 8,
+          durationHours: 4,
+          reliability: 10
+        },
+        {
+          studentName: 'Neha Patil',
+          teamId: 'SE-IOT-15',
+          equipmentId: 'ast-esp32-kit',
+          qty: 6,
+          purpose: 'capstone',
+          hoursToDeadline: 14,
+          durationHours: 24,
+          reliability: 5
+        },
+        {
+          studentName: 'Kunal More',
+          teamId: 'TE-ROB-07',
+          equipmentId: 'ast-lidar-bot',
+          qty: 2,
+          purpose: 'exam',
+          hoursToDeadline: 5,
+          durationHours: 2,
+          reliability: 10
+        }
+      ];
+
+      let approvedCount = 0;
+      let waitlistedCount = 0;
+
+      spikeCandidates.forEach((req, idx) => {
+        const asset = appState.assets.find(a => a.id === req.equipmentId);
+        if (!asset) return;
+        const avail = getAvailableUnits(asset.id);
+        const status = !asset.maintenance && avail >= req.qty ? 'APPROVED' : 'WAITLISTED';
+        if (status === 'APPROVED') approvedCount += 1;
+        else waitlistedCount += 1;
+
+        appState.bookings.push({
+          id: `bk-spike-${Date.now()}-${idx}`,
+          ...req,
+          status,
+          createdAt: Date.now() + idx * 10
+        });
+      });
+
+      saveAppState();
+      renderAll();
+      showToast(
+        `<strong>Demand Spike Simulated (+4 Team Requests):</strong> ${approvedCount} auto-approved immediately and ${waitlistedCount} placed into priority waitlist.`,
+        'warn'
+      );
+    });
+
+    // Reset Demo Data
+    document.getElementById('btnResetDemo').addEventListener('click', () => {
+      appState = cloneSeed();
+      saveAppState();
+      renderAll();
+      showToast('Demo state restored with baseline engineering lab hardware, active slots, overdue items, and waitlist.', 'info');
+    });
+
+    // Export CSV Report
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const headers = [
+        'Booking ID',
+        'Student / Lead',
+        'Team / Roll ID',
+        'Equipment Name',
+        'Lab Domain',
+        'Units',
+        'Purpose',
+        'Hours to Deadline',
+        'Slot Hours',
+        'Reliability Pts',
+        'Priority Score',
+        'Status'
+      ];
+
+      const lines = [headers];
+      appState.bookings.forEach(b => {
+        const asset = appState.assets.find(a => a.id === b.equipmentId);
+        const score = computePriorityBreakdown(b).total;
+        lines.push([
+          b.id,
+          b.studentName,
+          b.teamId,
+          asset ? asset.name : 'Unknown Asset',
+          asset ? asset.category : 'Unknown',
+          b.qty,
+          b.purpose,
+          b.hoursToDeadline,
+          b.durationHours,
+          b.reliability,
+          score,
+          b.status
+        ]);
+      });
+
+      const csvContent = lines
+        .map(row => row.map(cell => `"${String(cell ?? '').replaceAll('"', '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `labpulse_telemetry_report_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('Exported <strong>LabPulse CSV Telemetry Report</strong> with live priority scores and allocation statuses.', 'success');
+    });
+
+    document.getElementById('btnDismissToast').addEventListener('click', hideToast);
+
+    // Boot Application
+    renderAll();
+  </script>
+</body>
+</html>
